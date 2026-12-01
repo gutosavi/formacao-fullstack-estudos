@@ -1,4 +1,4 @@
-import { Task } from '../model/task.model';
+import { Task, TaskStatus } from '../model/task.model';
 
 export abstract class TaskRepository {
   abstract findAll(): Promise<Task[]>;
@@ -6,4 +6,5 @@ export abstract class TaskRepository {
   abstract create(task: Task): Promise<Task>;
   abstract update(task: Task): Promise<Task>;
   abstract delete(id: string): Promise<void>;
+  abstract countByStatus(taskStatus: TaskStatus): number;
 }

@@ -8,6 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { MoveTaskDto } from './dto/move-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { Task } from './model/task.model';
 import { TaskService } from './task.service';
@@ -15,6 +16,11 @@ import { TaskService } from './task.service';
 @Controller('tasks')
 export class TaskController {
   constructor(private readonly taskService: TaskService) {}
+
+  @Get('/board')
+  getBoard(): Promise<Record<string, Task[]>> {
+    return this.taskService.getBoard();
+  }
 
   @Get()
   findAll() {
@@ -37,6 +43,11 @@ export class TaskController {
     @Body() body: UpdateTaskDto,
   ): Promise<Task> {
     return this.taskService.update(id, body);
+  }
+
+  @Patch('/:id/move')
+  moveTask(@Param('id') id: string, @Body() body: MoveTaskDto): Promise<Task> {
+    return this.taskService.move(id, body);
   }
 
   @Delete('/:id')

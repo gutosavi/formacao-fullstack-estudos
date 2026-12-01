@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { Task } from '../model/task.model';
+import { Task, TaskStatus } from '../model/task.model';
 import { TaskRepository } from './task.repository';
 
 @Injectable()
-export class TaskRepositoryInMemory extends TaskRepository {
+export class TaskRepositoryInMemory implements TaskRepository {
   private tasks: Task[] = [];
 
   async findAll(): Promise<Task[]> {
-    return this.tasks;
+    return [...this.tasks];
   }
 
   async findById(id: string): Promise<Task | null> {
@@ -28,5 +28,9 @@ export class TaskRepositoryInMemory extends TaskRepository {
   async delete(id: string): Promise<void> {
     const index = this.tasks.findIndex((t) => t.id === id);
     this.tasks.splice(index, 1);
+  }
+
+  countByStatus(taskStatus: TaskStatus): number {
+    return this.tasks.filter((t) => t.status === taskStatus).length;
   }
 }
