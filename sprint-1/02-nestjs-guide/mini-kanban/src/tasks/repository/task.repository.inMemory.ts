@@ -30,7 +30,7 @@ export class TaskRepositoryInMemory implements TaskRepository {
     this.tasks.splice(index, 1);
   }
 
-  countByStatus(taskStatus: TaskStatus): number {
+  async countByStatus(taskStatus: TaskStatus): Promise<number> {
     return this.tasks.filter((t) => t.status === taskStatus).length;
   }
 }

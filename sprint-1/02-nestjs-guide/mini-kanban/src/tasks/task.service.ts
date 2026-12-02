@@ -29,7 +29,7 @@ export class TaskService {
     return await this.tasksRepo.findAll();
   }
 
-  async findById(id: string) {
+  async findById(id: string): Promise<Task> {
     const task = await this.tasksRepo.findById(id);
 
     if (!task) {
@@ -40,11 +40,12 @@ export class TaskService {
   }
 
   async create(dto: CreateTaskDto): Promise<Task> {
-    const columnCount = this.tasksRepo.countByStatus('TODO');
+    const columnCount = await this.tasksRepo.countByStatus('TODO');
+    const title = dto.title.trim();
 
     const newTask: Task = {
       id: randomUUID(),
-      title: dto.title,
+      title,
       description: dto.description || '',
       status: 'TODO',
       position: columnCount,

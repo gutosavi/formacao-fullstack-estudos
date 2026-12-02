@@ -6,5 +6,5 @@ export abstract class TaskRepository {
   abstract create(task: Task): Promise<Task>;
   abstract update(task: Task): Promise<Task>;
   abstract delete(id: string): Promise<void>;
-  abstract countByStatus(taskStatus: TaskStatus): number;
+  abstract countByStatus(taskStatus: TaskStatus): Promise<number>;
 }

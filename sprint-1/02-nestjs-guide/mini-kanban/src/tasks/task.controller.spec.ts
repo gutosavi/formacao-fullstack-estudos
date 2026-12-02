@@ -1,7 +1,6 @@
 import { NotFoundException } from '@nestjs/common/exceptions/index.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CreateTaskDto } from './dto/create-task.dto';
-import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskRepository } from './repository/task.repository';
 import { TaskRepositoryInMemory } from './repository/task.repository.inMemory';
 import { TaskController } from './task.controller';
@@ -39,7 +38,7 @@ describe('TaskController', () => {
       expect(await taskController.findAll()).toHaveLength(1);
     });
 
-    it('should update an existing task', async () => {
+    it('should move a task to a different status', async () => {
       // Arrange
       const newTask: CreateTaskDto = {
         title: 'Test Task',
@@ -49,16 +48,17 @@ describe('TaskController', () => {
       const createdTask = await taskController.createTask(newTask);
       expect(createdTask.status).toBe('TODO');
 
-      const updateTask: UpdateTaskDto = { status: 'DOING' };
+      const movedTask = await taskController.moveTask(createdTask.id, {
+        status: 'DOING',
+        position: 2,
+      });
 
       // Act
-      const result = await taskController.updateTask(
-        createdTask.id,
-        updateTask,
-      );
+      const result = await taskController.updateTask(createdTask.id, movedTask);
 
       // Assert
       expect(result.status).toBe('DOING');
+      expect(result.position).toBe(0); // Position should be adjusted to 0 since it's the first task in the DOING column
       expect(await taskController.findById(createdTask.id)).toEqual(result);
     });
 
@@ -84,7 +84,7 @@ describe('TaskController', () => {
 
     it('should throw 404 when updating a task that does not exist', async () => {
       await expect(
-        taskController.updateTask('non-existent-id', { status: 'DOING' }),
+        taskController.updateTask('non-existent-id', { title: 'Test Task' }),
       ).rejects.toThrow(NotFoundException);
     });
 
