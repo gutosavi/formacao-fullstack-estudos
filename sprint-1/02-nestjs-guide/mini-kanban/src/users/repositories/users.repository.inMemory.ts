@@ -12,6 +12,10 @@ export class UsersRepositoryInMemory extends UsersRepository {
     return this.users.find((user) => user.id === id) ?? null;
   }
 
+  async findByEmail(email: string): Promise<User | null> {
+    return this.users.find((user) => user.email === email) ?? null;
+  }
+
   async create(user: User): Promise<User> {
     this.users.push(user);
     return user;

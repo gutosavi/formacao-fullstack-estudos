@@ -32,6 +32,10 @@ export class UsersService {
     return user;
   }
 
+  async findByEmail(email: string): Promise<User | null> {
+    return await this.repo.findByEmail(email);
+  }
+
   async update(id: string, dto: UpdateUserDto): Promise<User> {
     const user = await this.repo.findOne(id);
 
