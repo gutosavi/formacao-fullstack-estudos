@@ -1,0 +1,56 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { User } from './entities/user.entity';
+import { UsersRepository } from './repositories/users.repository';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly repo: UsersRepository) {}
+
+  create(createUserDto: CreateUserDto) {
+    const newUser: User = {
+      id: randomUUID(),
+      name: createUserDto.name,
+      email: createUserDto.email,
+      password: createUserDto.password,
+    };
+
+    return this.repo.create(newUser);
+  }
+
+  async findAll(): Promise<User[]> {
+    return await this.repo.findAll();
+  }
+
+  async findOne(id: string): Promise<User> {
+    const user = await this.repo.findOne(id);
+
+    if (!user) throw new NotFoundException('User not found.');
+
+    return user;
+  }
+
+  async update(id: string, dto: UpdateUserDto): Promise<User> {
+    const user = await this.repo.findOne(id);
+
+    if (!user) throw new NotFoundException('User not found.');
+
+    const updatedUser: User = {
+      ...user,
+      ...dto,
+      id,
+    };
+
+    return this.repo.update(updatedUser);
+  }
+
+  async remove(id: string): Promise<void> {
+    const user = await this.repo.findOne(id);
+
+    if (!user) throw new NotFoundException('User not found');
+
+    this.repo.delete(id);
+  }
+}
