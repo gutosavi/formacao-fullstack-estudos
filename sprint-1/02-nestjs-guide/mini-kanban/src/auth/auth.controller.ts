@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { CreateUserDto } from '../users/dto/create-user.dto';
-import { UserDto } from '../users/dto/user.dto';
 import { AuthService } from './auth.service';
+import { UserDto } from './dto/user.dto';
 import { Serialize } from './interceptor/serialize.interceptor';
 
 @Controller('auth')
