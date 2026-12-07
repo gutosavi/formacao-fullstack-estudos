@@ -10,26 +10,26 @@
 
 ## O que estudei
 
-- [ ] DTOs
-- [ ] `class-validator` e `class-transformer`
-- [ ] `ValidationPipe` (global, `whitelist`, `forbidNonWhitelisted`)
-- [ ] Exceptions do Nest (`NotFoundException`, `BadRequestException`)
-- [ ] Exception filters
+- [x] DTOs
+- [x] `class-validator` e `class-transformer`
+- [x] `ValidationPipe` (global, `whitelist`, `forbidNonWhitelisted`)
+- [x] Exceptions do Nest (`NotFoundException`, `BadRequestException`)
+- [x] Exception filters
 
 ## Conceitos-chave (com minhas palavras)
 
-| Conceito | O que é | Analogia |
-| --- | --- | --- |
-| DTO |  |  |
-| Pipe |  |  |
+| Conceito | O que é                                                                                                                                                                                                     | Analogia                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| DTO      | Data Transfer Object - É um padrão de objeto usado para agrupar e transportar dados entre diferente camadas de um sistema                                                                                   | É como se fosse a bandeja do garçom, ele coloca na bandeja exatamante o prato, os talheres e a bebida que você pediu, e leva até você. |
+| Pipe     | Um Pipe é uma classe anotada com `@Injectable()` que roda logo antes de um método de rota (handler) ser executado, servindo para **validar** e **transformar** os dados de entrada recebidos pela aplicação | O Pipe é tipo o segurança da porta, Valida (barra quem não pode entrar) e Transforma (coloca a pulseira)                               |
 
 ## Exercício
 
 **Objetivo:** adicionar validação de entrada e erros padronizados ao CRUD de tarefas.
 
-- [ ] DTO de criação e de atualização
-- [ ] `ValidationPipe` global
-- [ ] `404` com mensagem clara quando a tarefa não existe
+- [x] DTO de criação e de atualização
+- [x] `ValidationPipe` global
+- [x] `404` com mensagem clara quando a tarefa não existe
 
 ## O que deu errado (e por quê)
 
