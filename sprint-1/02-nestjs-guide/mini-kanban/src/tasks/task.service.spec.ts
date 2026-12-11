@@ -1,8 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CreateTaskDto } from './dto/create-task.dto';
-import { Task, TaskStatus } from './model/task.model';
-import { TaskRepository } from './repository/task.repository';
+import { Task, TaskStatus } from './entities/task.entity';
+import { TaskRepository } from './repositories/task.repository';
 import { TaskService } from './task.service';
 
 describe('TaskService', () => {

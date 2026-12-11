@@ -6,8 +6,8 @@ import {
 import { CreateTaskDto } from './dto/create-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
-import { Task, TaskStatus } from './model/task.model';
-import { TaskRepository } from './repository/task.repository';
+import { Task, TaskStatus } from './entities/task.entity';
+import { TaskRepository } from './repositories/task.repository';
 
 @Injectable()
 export class TaskService {

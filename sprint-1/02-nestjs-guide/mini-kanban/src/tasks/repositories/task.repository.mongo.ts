@@ -1,6 +1,6 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Task, TaskStatus } from '../model/task.model';
+import { Task, TaskStatus } from '../entities/task.entity';
 import { TaskMongo } from '../schemas/task.schema';
 import { TaskRepository } from './task.repository';
 

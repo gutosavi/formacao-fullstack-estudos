@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { Task, TaskStatus } from '../model/task.model';
+import { Task, TaskStatus } from '../entities/task.entity';
 import { TaskRepository } from './task.repository';
 
 @Injectable()

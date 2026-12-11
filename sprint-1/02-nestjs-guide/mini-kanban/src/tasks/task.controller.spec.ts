@@ -1,8 +1,8 @@
 import { NotFoundException } from '@nestjs/common/exceptions/index.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CreateTaskDto } from './dto/create-task.dto';
-import { TaskRepository } from './repository/task.repository';
-import { TaskRepositoryInMemory } from './repository/task.repository.inMemory';
+import { TaskRepository } from './repositories/task.repository';
+import { TaskRepositoryInMemory } from './repositories/task.repository.inMemory';
 import { TaskController } from './task.controller';
 import { TaskService } from './task.service';
 

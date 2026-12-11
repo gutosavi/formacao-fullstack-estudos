@@ -1,5 +1,5 @@
 import { IsIn, IsInt, IsOptional, Min } from 'class-validator';
-import type { TaskStatus } from '../model/task.model';
+import type { TaskStatus } from '../entities/task.entity';
 
 export class MoveTaskDto {
   @IsIn(['TODO', 'DOING', 'DONE'])

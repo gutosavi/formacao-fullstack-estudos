@@ -1,4 +1,4 @@
-import { Task, TaskStatus } from '../model/task.model';
+import { Task, TaskStatus } from '../entities/task.entity';
 
 export abstract class TaskRepository {
   abstract findAll(): Promise<Task[]>;

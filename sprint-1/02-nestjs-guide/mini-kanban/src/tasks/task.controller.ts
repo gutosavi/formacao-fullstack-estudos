@@ -10,7 +10,7 @@ import {
 import { CreateTaskDto } from './dto/create-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
-import { Task } from './model/task.model';
+import { Task } from './entities/task.entity';
 import { TaskService } from './task.service';
 
 @Controller('tasks')

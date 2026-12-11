@@ -1,8 +1,8 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
-import { TaskRepository } from './repository/task.repository';
-import { TaskRepositoryMongo } from './repository/task.repository.mongo';
+import { TaskRepository } from './repositories/task.repository';
+import { TaskRepositoryMongo } from './repositories/task.repository.mongo';
 import { TaskMongo, TaskSchema } from './schemas/task.schema';
 import { TaskController } from './task.controller';
 import { TaskService } from './task.service';
