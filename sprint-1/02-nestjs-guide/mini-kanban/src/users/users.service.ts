@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
@@ -9,15 +8,14 @@ import { UsersRepository } from './repositories/users.repository';
 export class UsersService {
   constructor(private readonly repo: UsersRepository) {}
 
-  create(createUserDto: CreateUserDto) {
-    const newUser: User = {
-      id: randomUUID(),
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    const newUser = {
       name: createUserDto.name,
       email: createUserDto.email,
       password: createUserDto.password,
     };
 
-    return this.repo.create(newUser);
+    return await this.repo.create(newUser);
   }
 
   async findAll(): Promise<User[]> {
