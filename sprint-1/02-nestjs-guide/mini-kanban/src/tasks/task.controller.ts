@@ -41,17 +41,20 @@ export class TaskController {
   updateTask(
     @Param('id') id: string,
     @Body() body: UpdateTaskDto,
-  ): Promise<Task> {
+  ): Promise<Task | null> {
     return this.taskService.update(id, body);
   }
 
   @Patch('/:id/move')
-  moveTask(@Param('id') id: string, @Body() body: MoveTaskDto): Promise<Task> {
+  moveTask(
+    @Param('id') id: string,
+    @Body() body: MoveTaskDto,
+  ): Promise<Task | null> {
     return this.taskService.move(id, body);
   }
 
   @Delete('/:id')
-  deleteTask(@Param('id') id: string): Promise<void> {
+  deleteTask(@Param('id') id: string): Promise<Task | null> {
     return this.taskService.delete(id);
   }
 }

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { Task, TaskStatus } from '../model/task.model';
 import { TaskRepository } from './task.repository';
 
 @Injectable()
-export class TaskRepositoryInMemory implements TaskRepository {
+export class TaskRepositoryInMemory extends TaskRepository {
   private tasks: Task[] = [];
 
   async findAll(): Promise<Task[]> {
@@ -14,9 +15,18 @@ export class TaskRepositoryInMemory implements TaskRepository {
     return this.tasks.find((t) => t.id === id) ?? null;
   }
 
-  async create(task: Task): Promise<Task> {
-    this.tasks.push(task);
-    return task;
+  async create(
+    task: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<Task> {
+    const now = new Date();
+    const created: Task = {
+      ...task,
+      id: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.tasks.push(created);
+    return created;
   }
 
   async update(task: Task): Promise<Task> {
@@ -25,9 +35,14 @@ export class TaskRepositoryInMemory implements TaskRepository {
     return task;
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string): Promise<Task | null> {
     const index = this.tasks.findIndex((t) => t.id === id);
-    this.tasks.splice(index, 1);
+
+    if (index === -1) {
+      return null;
+    }
+
+    return this.tasks.splice(index, 1)[0];
   }
 
   async countByStatus(taskStatus: TaskStatus): Promise<number> {

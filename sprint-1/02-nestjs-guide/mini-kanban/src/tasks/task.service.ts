@@ -3,7 +3,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
@@ -43,19 +42,17 @@ export class TaskService {
     const columnCount = await this.tasksRepo.countByStatus('TODO');
     const title = dto.title.trim();
 
-    const newTask: Task = {
-      id: randomUUID(),
+    const newTask = {
       title,
       description: dto.description || '',
-      status: 'TODO',
+      status: 'TODO' as const,
       position: columnCount,
-      createdAt: new Date(),
     };
 
     return this.tasksRepo.create(newTask);
   }
 
-  async move(id: string, dto: MoveTaskDto): Promise<Task> {
+  async move(id: string, dto: MoveTaskDto): Promise<Task | null> {
     const task = await this.tasksRepo.findById(id);
 
     if (!task) {
@@ -89,7 +86,7 @@ export class TaskService {
     return this.tasksRepo.update(moved);
   }
 
-  async update(id: string, dto: UpdateTaskDto): Promise<Task> {
+  async update(id: string, dto: UpdateTaskDto): Promise<Task | null> {
     const task = await this.tasksRepo.findById(id);
 
     if (!task) {
@@ -106,7 +103,7 @@ export class TaskService {
     return this.tasksRepo.update(updatedTask);
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string): Promise<Task | null> {
     const task = await this.tasksRepo.findById(id);
 
     if (!task) {
@@ -118,7 +115,7 @@ export class TaskService {
 
     await this.closeGap(fromStatus, fromPosition);
 
-    this.tasksRepo.delete(task.id);
+    return await this.tasksRepo.delete(task.id);
   }
 
   async closeGap(fromStatus: string, fromPosition: number): Promise<void> {
