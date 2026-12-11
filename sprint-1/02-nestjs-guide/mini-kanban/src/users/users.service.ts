@@ -36,7 +36,7 @@ export class UsersService {
     return await this.repo.findByEmail(email);
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<User> {
+  async update(id: string, dto: UpdateUserDto): Promise<User | null> {
     const user = await this.repo.findOne(id);
 
     if (!user) throw new NotFoundException('User not found.');
@@ -50,11 +50,11 @@ export class UsersService {
     return this.repo.update(updatedUser);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string): Promise<User | null> {
     const user = await this.repo.findOne(id);
 
     if (!user) throw new NotFoundException('User not found');
 
-    this.repo.delete(id);
+    return await this.repo.delete(id);
   }
 }

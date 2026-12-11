@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { User } from '../entities/user.entity';
 import { UsersRepository } from './users.repository';
 
@@ -16,19 +17,29 @@ export class UsersRepositoryInMemory extends UsersRepository {
     return this.users.find((user) => user.email === email) ?? null;
   }
 
-  async create(user: User): Promise<User> {
-    this.users.push(user);
-    return user;
+  async create(user: Omit<User, 'id'>): Promise<User> {
+    const created: User = {
+      ...user,
+      id: randomUUID(),
+    };
+
+    this.users.push(created);
+    return created;
   }
 
-  async update(user: User): Promise<User> {
+  async update(user: User): Promise<User | null> {
     const index = this.users.findIndex((u) => u.id === user.id);
     this.users[index] = user;
     return user;
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string): Promise<User | null> {
     const index = this.users.findIndex((u) => u.id === id);
-    this.users.splice(index, 1);
+
+    if (index === -1) {
+      return null;
+    }
+
+    return this.users.splice(index, 1)[0];
   }
 }
