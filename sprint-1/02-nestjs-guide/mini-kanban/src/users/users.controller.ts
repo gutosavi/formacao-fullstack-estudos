@@ -1,6 +1,17 @@
-import { Body, Controller, Delete, Get, Param, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserDto } from '../auth/dto/user.dto';
+import { AuthGuard } from '../auth/guards/auth.guard';
 import { Serialize } from '../auth/interceptor/serialize.interceptor';
+import type { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 import { UsersService } from './users.service';
@@ -8,6 +19,12 @@ import { UsersService } from './users.service';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @UseGuards(AuthGuard)
+  @Get('me')
+  me(@CurrentUser() user: JwtPayload) {
+    return this.usersService.findOne(user.sub);
+  }
 
   @Get()
   findAll(): Promise<User[]> {
