@@ -3,6 +3,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 import { UsersRepository } from './repositories/users.repository';
+import { UserWithPassword } from './repositories/users.repository.mongo';
 
 @Injectable()
 export class UsersService {
@@ -32,6 +33,12 @@ export class UsersService {
 
   async findByEmail(email: string): Promise<User | null> {
     return await this.repo.findByEmail(email);
+  }
+
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | null> {
+    return await this.repo.findByEmailWithPassword(email);
   }
 
   async update(id: string, dto: UpdateUserDto): Promise<User | null> {

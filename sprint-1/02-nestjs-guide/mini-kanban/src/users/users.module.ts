@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { AuthService } from '../auth/auth.service';
 import { UsersRepository } from './repositories/users.repository';
-import { UsersRepositoryInMemory } from './repositories/users.repository.inMemory';
+import { UsersRepositoryMongo } from './repositories/users.repository.mongo';
 import { UserMongo, UserSchema } from './schemas/user.schema';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
@@ -13,9 +12,8 @@ import { UsersService } from './users.service';
   ],
   controllers: [UsersController],
   providers: [
-    AuthService,
     UsersService,
-    { provide: UsersRepository, useClass: UsersRepositoryInMemory },
+    { provide: UsersRepository, useClass: UsersRepositoryMongo },
   ],
   exports: [UsersService],
 })

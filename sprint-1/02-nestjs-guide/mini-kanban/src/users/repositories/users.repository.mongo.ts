@@ -10,6 +10,8 @@ type UserMongoLean = UserMongo & {
   updatedAt: Date;
 };
 
+export type UserWithPassword = User & { password: string };
+
 export class UsersRepositoryMongo extends UsersRepository {
   constructor(
     @InjectModel(UserMongo.name) private readonly userModel: Model<UserMongo>,
@@ -33,6 +35,16 @@ export class UsersRepositoryMongo extends UsersRepository {
   async findByEmail(email: string): Promise<User | null> {
     const doc = await this.userModel.findOne({ email }).lean();
     return doc ? this.toDomain(doc) : null;
+  }
+
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | null> {
+    const doc = await this.userModel
+      .findOne({ email })
+      .select('+password')
+      .lean();
+    return doc ? { ...this.toDomain(doc), password: doc.password } : null;
   }
 
   async create(user: Omit<User, 'id'>): Promise<User> {

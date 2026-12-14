@@ -1,35 +1,13 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
-import { AuthService } from '../auth/auth.service';
-import { CreateUserDto } from './dto/create-user.dto';
+import { Body, Controller, Delete, Get, Param, Patch } from '@nestjs/common';
+import { UserDto } from '../auth/dto/user.dto';
+import { Serialize } from '../auth/interceptor/serialize.interceptor';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 import { UsersService } from './users.service';
-
+@Serialize(UserDto)
 @Controller('users')
 export class UsersController {
-  constructor(
-    private readonly usersService: UsersService,
-    private readonly authService: AuthService,
-  ) {}
-
-  @Post('/signup')
-  create(@Body() createUserDto: CreateUserDto): Promise<User> {
-    return this.authService.signUp(createUserDto);
-  }
-
-  @Post('/signin')
-  signin(@Body() body: CreateUserDto): Promise<User> {
-    const { email, password } = body;
-    return this.authService.signIn(email, password);
-  }
+  constructor(private readonly usersService: UsersService) {}
 
   @Get()
   findAll(): Promise<User[]> {

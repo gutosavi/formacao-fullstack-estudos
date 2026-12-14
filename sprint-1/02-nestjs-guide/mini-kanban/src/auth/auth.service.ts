@@ -3,50 +3,55 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { scrypt as _scrypt, randomBytes } from 'crypto';
-import { promisify } from 'util';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 
-const scrypt = promisify(_scrypt);
-
 @Injectable()
 export class AuthService {
-  constructor(private readonly usersService: UsersService) {}
+  private readonly saltRounds = 10;
+
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   async signUp(dto: CreateUserDto): Promise<User> {
     const userExisting = await this.usersService.findByEmail(dto.email);
 
     if (userExisting) throw new ConflictException('This email already exists.');
 
-    const salt = randomBytes(8).toString('hex');
-    const hash = (await scrypt(dto.password, salt, 32)) as Buffer;
-
-    const result = salt + '.' + hash.toString('hex');
+    const hashedPassword = await bcrypt.hash(dto.password, this.saltRounds);
 
     const user = await this.usersService.create({
       name: dto.name,
       email: dto.email,
-      password: result,
+      password: hashedPassword,
     });
 
     return user;
   }
 
-  async signIn(email: string, password: string) {
-    const user = await this.usersService.findByEmail(email);
+  async signIn(
+    email: string,
+    password: string,
+  ): Promise<{ access_token: string }> {
+    const user = await this.usersService.findByEmailWithPassword(email);
 
     if (!user) throw new BadRequestException('User not found.');
 
-    const [salt, storedHash] = user.password.split('.');
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
-    const hash = (await scrypt(password, salt, 32)) as Buffer;
-
-    if (storedHash !== hash.toString('hex')) {
-      throw new BadRequestException('Bad password.');
+    if (!isPasswordValid) {
+      throw new BadRequestException('Invalid password.');
     }
 
-    return user;
+    const payload = { sub: user.id, email: user.email };
+
+    return {
+      access_token: await this.jwtService.signAsync(payload),
+    };
   }
 }
