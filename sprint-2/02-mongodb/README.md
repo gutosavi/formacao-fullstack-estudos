@@ -494,7 +494,26 @@ db.alunos.updateOne({ _id: 1 }, { $pullAll: { tags: ["node", "typescript"] } });
 
 **Pergunta-guia:** por que um índice acelera a leitura e deixa a escrita mais lenta?
 
-<!-- -->
+Funcionam como o **índice remissivo no final de um livro técnico**: uma estrutura auxiliar que evita percorrer todos os dados para encontrar uma informação específica.
+
+### O problema sem index (`COLLSCAN`)
+
+Sem um índice, buscar documentos equivale a ler um livro de 1.000 páginas da primeira à última para achar um termo.
+
+- No MongoDB, isso se chama **`COLLSCAN`** (_Collection Scan_): ao rodar `db.tarefas.find({ status: 'concluida' })`, o banco lê **todos os documentos da coleção** um por um para verificar quais batem com o filtro.
+- Com poucos registros é imperceptível, mas em coleções grandes degrada a performance da API.
+
+### Como funciona com index (`IXSCAN`)
+
+Ao criar um índice em um campo (ex.: `db.tarefas.createIndex({ status: 1 })`), o MongoDB monta uma estrutura separada e ordenada (**B-Tree**) guardando apenas o valor do campo e o ponteiro para o documento completo no disco.
+
+- Na busca pelo campo indexado, ocorre um **`IXSCAN`** (_Index Scan_): o banco consulta a árvore ordenada e vai direto aos documentos exatos, sem varrer a coleção inteira.
+
+### Pontos essenciais e trade-offs
+
+- **`_id` já vem indexado:** Todo documento recebe automaticamente um índice único no campo `_id`, tornando buscas por ID sempre rápidas por padrão.
+- **O trade-off (custo vs. benefício):** Índices aceleram muito as **leituras (`find`, `sort`)**, mas tornam as **escritas (`insert`, `update`, `delete`)** ligeiramente mais lentas e consomem memória RAM, pois cada alteração exige atualizar também a árvore do índice.
+- **Regra prática:** Crie índices apenas nos campos usados com frequência em filtros (`find`), ordenações (`sort`) ou regras de unicidade (`unique: true` em campos como `email`, ou índices compostos como `{ status: 1, position: 1 }` no Kanban).
 
 ---
 
@@ -502,39 +521,30 @@ db.alunos.updateOne({ _id: 1 }, { $pullAll: { tags: ["node", "typescript"] } });
 
 **Pergunta-guia:** dava para montar o board com um `$group` em vez de filtrar no Service?
 
-<!-- $match, $group, $sort... -->
+Funciona como uma **linha de montagem de dados (Aggregation Pipeline)**: em vez de apenas buscar documentos brutos como no `find()`, os dados passam por uma sequência de **estágios**, onde o resultado de uma etapa alimenta a próxima, permitindo filtrar, agrupar, calcular e remodelar documentos direto no motor do MongoDB.
 
----
+### Por que usar (vs. calcular no Node/NestJS)
 
-## Do mongosh para o Mongoose
+- Evita trafegar milhares de documentos pela rede e processar loops pesados (`.filter()`, `.reduce()`) na memória da API.
+- O banco entrega o dado já consolidado (contagens, somas, médias, rankings).
 
-O curso usa o `mongosh`. No Desafio, uso o Mongoose (`@nestjs/mongoose`). A ideia é a mesma, só muda a forma de escrever.
+### Estágios mais comuns do Pipeline (`db.colecao.aggregate([...])`)
 
-| No mongosh                          | No Mongoose                               |
-| ----------------------------------- | ----------------------------------------- |
-| `db.tasks.find({ status: "TODO" })` | `this.taskModel.find({ status: 'TODO' })` |
-|                                     |                                           |
+- **`$match`:** Filtra os documentos que entram na esteira (equivalente ao `find()`). _Boa prática:_ usar sempre como **primeiro estágio** para aproveitar os **indexes** e reduzir o volume processado nas etapas seguintes.
+- **`$group`:** Agrupa documentos por uma chave definida em `_id` e aplica acumuladores como `$sum` (soma/contagem), `$avg` (média), `$min` e `$max`.
+- **`$project`:** Molda o formato de saída (inclui/exclui campos com `1` ou `0`, renomeia chaves e cria campos calculados).
+- **`$sort` e `$limit`:** Ordena os resultados consolidados e restringe a quantidade final retornada.
+- **`$lookup`:** Faz o equivalente a um `LEFT JOIN`, cruzando documentos de outra coleção no mesmo banco.
 
-<!-- Ir acrescentando os equivalentes ao longo do curso -->
+### Exemplo prático (Contagem de tarefas por status no Kanban)
 
----
-
-## Cola de comandos
-
-| Comando            | O que faz                                             |
-| ------------------ | ----------------------------------------------------- |
-| `show dbs`         | Lista os bancos                                       |
-| `use <banco>`      | Entra num banco (cria ao gravar o primeiro documento) |
-| `show collections` | Lista as coleções do banco atual                      |
-
----
-
-## O que deu errado (e por quê)
-
-<!-- Erro → causa → correção -->
-
-- ***
-
-## Dúvidas em aberto
-
-- [ ]
+```javascript
+db.tasks.aggregate([
+  // 1. Filtra pelo dono (usa índice)
+  { $match: { userId: ObjectId("675f...") } },
+  // 2. Agrupa por status e soma 1 para cada tarefa
+  { $group: { _id: "$status", total: { $sum: 1 } } },
+  // 3. Ordena da coluna com mais tarefas para a com menos
+  { $sort: { total: -1 } },
+]);
+```
