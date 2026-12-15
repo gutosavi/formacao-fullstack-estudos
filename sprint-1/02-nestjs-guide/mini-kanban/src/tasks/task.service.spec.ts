@@ -8,6 +8,7 @@ import { TaskService } from './task.service';
 describe('TaskService', () => {
   let service: TaskService;
   const repoMock: jest.Mocked<TaskRepository> = {
+    findAllByUser: jest.fn(),
     findAll: jest.fn(),
     findById: jest.fn(),
     create: jest.fn(),
@@ -22,7 +23,9 @@ describe('TaskService', () => {
     description: 'Test Description',
     status: 'TODO',
     position: 0,
+    userId: 'test-user-id',
     createdAt: new Date(),
+    updatedAt: new Date(),
   };
 
   beforeEach(async () => {
@@ -40,28 +43,16 @@ describe('TaskService', () => {
     jest.resetAllMocks();
   });
 
-  describe('findAll', () => {
-    it('should return all tasks', async () => {
-      // Arrange
-      const tasks: Task[] = [existingTask];
-      repoMock.findAll.mockResolvedValue(tasks);
-
-      // Act
-      const result = await service.findAll();
-
-      // Assert
-      expect(repoMock.findAll).toHaveBeenCalledTimes(1);
-      expect(result).toEqual(tasks);
-    });
-  });
-
   describe('findById', () => {
     it('should return a task if found', async () => {
       // Arrange
       repoMock.findById.mockResolvedValue(existingTask);
 
       // Act
-      const result = await service.findById(existingTask.id);
+      const result = await service.findById(
+        existingTask.id,
+        existingTask.userId,
+      );
 
       // Assert
       expect(repoMock.findById).toHaveBeenCalledWith(existingTask.id);
@@ -73,9 +64,20 @@ describe('TaskService', () => {
       repoMock.findById.mockResolvedValue(null);
 
       // Act & Assert
-      await expect(service.findById('non-existent-id')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findById('non-existent-id', 'test-user-id'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw NotFoundException if the task is not owned by the user', async () => {
+      // Arrange
+      const taskNotOwned: Task = { ...existingTask, userId: 'other-user-id' };
+      repoMock.findById.mockResolvedValue(taskNotOwned);
+
+      // Act & Assert
+      await expect(
+        service.findById(existingTask.id, 'test-user-id'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -88,13 +90,22 @@ describe('TaskService', () => {
     it('should create a new task', async () => {
       // Arrange
       repoMock.countByStatus.mockResolvedValue(2);
-      repoMock.create.mockImplementation(async (task) => task);
+      repoMock.create.mockImplementation(async (task) => ({
+        ...task,
+        id: 'new-id',
+        userId: 'test-user-id',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
 
       // Act
-      const result = await service.create(dtoTask);
+      const result = await service.create(dtoTask, 'test-user-id');
 
       // Assert
-      expect(repoMock.countByStatus).toHaveBeenCalledWith('TODO');
+      expect(repoMock.countByStatus).toHaveBeenCalledWith(
+        'TODO',
+        'test-user-id',
+      );
       expect(repoMock.create).toHaveBeenCalledTimes(1);
       expect(repoMock.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -102,10 +113,13 @@ describe('TaskService', () => {
           description: dtoTask.description,
           status: 'TODO',
           position: 2,
+          userId: 'test-user-id',
         }),
       );
       expect(result.id).toEqual(expect.any(String));
+      expect(result.userId).toBe('test-user-id');
       expect(result.createdAt).toEqual(expect.any(Date));
+      expect(result.updatedAt).toEqual(expect.any(Date));
     });
 
     it('should throw Error when repository fails', async () => {
@@ -114,7 +128,9 @@ describe('TaskService', () => {
       repoMock.create.mockRejectedValue(new Error('Repository error'));
 
       // Act & Assert
-      await expect(service.create(dtoTask)).rejects.toThrow('Repository error');
+      await expect(service.create(dtoTask, 'test-user-id')).rejects.toThrow(
+        'Repository error',
+      );
     });
   });
 
@@ -125,9 +141,13 @@ describe('TaskService', () => {
       repoMock.update.mockImplementation(async (task) => task);
 
       // Act
-      const result = await service.update(existingTask.id, {
-        title: 'Updated Test Task',
-      });
+      const result = await service.update(
+        existingTask.id,
+        {
+          title: 'Updated Test Task',
+        },
+        existingTask.userId,
+      );
 
       // Assert
       expect(repoMock.update).toHaveBeenCalledTimes(1);
@@ -136,9 +156,11 @@ describe('TaskService', () => {
           id: existingTask.id,
           status: existingTask.status,
           title: 'Updated Test Task',
+          userId: existingTask.userId,
         }),
       );
-      expect(result.updatedAt).toEqual(expect.any(Date));
+      expect(result?.createdAt).toEqual(expect.any(Date));
+      expect(result?.updatedAt).toEqual(expect.any(Date));
     });
 
     it('should throw NotFoundException if the task does not exist', async () => {
@@ -148,7 +170,7 @@ describe('TaskService', () => {
 
       // Act & Assert
       await expect(
-        service.update(inexistentId, { title: 'Test task' }),
+        service.update(inexistentId, { title: 'Test task' }, 'test-user-id'),
       ).rejects.toThrow(NotFoundException);
       expect(repoMock.update).not.toHaveBeenCalled();
       expect(repoMock.findById).toHaveBeenCalledWith(inexistentId);
@@ -159,10 +181,10 @@ describe('TaskService', () => {
     it('should delete an existing task', async () => {
       // Arrange
       repoMock.findById.mockResolvedValue(existingTask);
-      repoMock.findAll.mockResolvedValue([existingTask]);
+      repoMock.findAllByUser.mockResolvedValue([existingTask]);
 
       // Act
-      await service.delete(existingTask.id);
+      await service.delete(existingTask.id, existingTask.userId);
 
       // Assert
       expect(repoMock.delete).toHaveBeenCalledTimes(1);
@@ -175,9 +197,9 @@ describe('TaskService', () => {
       repoMock.findById.mockResolvedValue(null);
 
       // Act & Assert
-      await expect(service.delete(inexistentId)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.delete(inexistentId, 'test-user-id'),
+      ).rejects.toThrow(NotFoundException);
       expect(repoMock.delete).not.toHaveBeenCalled();
       expect(repoMock.findById).toHaveBeenCalledWith(inexistentId);
     });
@@ -192,11 +214,11 @@ describe('TaskService', () => {
         { ...existingTask, id: 'other-col', status: 'TODO', position: 5 },
       ];
 
-      repoMock.findAll.mockResolvedValue(tasks);
+      repoMock.findAllByUser.mockResolvedValue(tasks);
       repoMock.findById.mockResolvedValue(tasks[1]);
 
       // Act
-      await service.delete(tasks[1].id);
+      await service.delete(tasks[1].id, tasks[1].userId);
 
       // Assert
       expect(repoMock.update).toHaveBeenCalledTimes(2);
@@ -219,6 +241,91 @@ describe('TaskService', () => {
     });
   });
 
+  describe('move', () => {
+    it('should move a task to a new position and status', async () => {
+      // Arrange
+      const taskAtTargetPosition: Task = {
+        ...existingTask,
+        id: 'doing-task-1',
+        status: 'DOING',
+        position: 1,
+      };
+
+      const tasks: Task[] = [
+        existingTask,
+        { ...existingTask, id: 'doing-task-0', status: 'DOING', position: 0 },
+        taskAtTargetPosition,
+      ];
+
+      repoMock.findById.mockResolvedValue(existingTask);
+      repoMock.findAllByUser.mockResolvedValue(tasks);
+      repoMock.update.mockImplementation(async (task) => task);
+
+      // Act
+      const result = await service.move(
+        existingTask.id,
+        { status: 'DOING', position: 1 },
+        existingTask.userId,
+      );
+
+      // Assert
+      expect(repoMock.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: taskAtTargetPosition.id,
+          position: 2,
+        }),
+      );
+      expect(repoMock.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          id: existingTask.id,
+          status: 'DOING',
+          position: 1,
+        }),
+      );
+      expect(result).toEqual(
+        expect.objectContaining({
+          id: existingTask.id,
+          status: 'DOING',
+          position: 1,
+        }),
+      );
+    });
+
+    it('should throw NotFoundException if the task does not exist', async () => {
+      // Arrange
+      const inexistentId = 'non-existent-id';
+      repoMock.findById.mockResolvedValue(null);
+
+      // Act & Assert
+      await expect(
+        service.move(
+          inexistentId,
+          { status: 'DOING', position: 1 },
+          'test-user-id',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(repoMock.update).not.toHaveBeenCalled();
+      expect(repoMock.findById).toHaveBeenCalledWith(inexistentId);
+    });
+
+    it('should throw NotFoundException if the task is not owned by the user', async () => {
+      // Arrange
+      const taskNotOwned: Task = { ...existingTask, userId: 'other-user-id' };
+      repoMock.findById.mockResolvedValue(taskNotOwned);
+
+      // Act & Assert
+      await expect(
+        service.move(
+          existingTask.id,
+          { status: 'DOING', position: 1 },
+          'test-user-id',
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(repoMock.update).not.toHaveBeenCalled();
+      expect(repoMock.findById).toHaveBeenCalledWith(existingTask.id);
+    });
+  });
+
   describe('getBoard', () => {
     const tasks: Task[] = [
       { ...existingTask, status: 'TODO', position: 1 },
@@ -231,7 +338,7 @@ describe('TaskService', () => {
 
     it('should return a board with tasks grouped by status', async () => {
       // Arrange
-      repoMock.findAll.mockResolvedValue(tasks);
+      repoMock.findAllByUser.mockResolvedValue(tasks);
 
       const expectedBoard: Record<TaskStatus, Task[]> = {
         TODO: [tasks[0], tasks[3]],
@@ -240,21 +347,21 @@ describe('TaskService', () => {
       };
 
       // Act
-      const result = await service.getBoard();
+      const result = await service.getBoard('test-user-id');
 
       // Assert
       expect(result).toEqual(expectedBoard);
-      expect(repoMock.findAll).toHaveBeenCalledTimes(1);
+      expect(repoMock.findAllByUser).toHaveBeenCalledTimes(1);
     });
 
     it('should return an empty column if there are no tasks in that column', async () => {
       // Arrange
-      repoMock.findAll.mockResolvedValue(
+      repoMock.findAllByUser.mockResolvedValue(
         tasks.filter((t) => t.status !== 'DOING'),
       );
 
       // Act
-      const result = await service.getBoard();
+      const result = await service.getBoard('test-user-id');
 
       // Assert
       expect(result).toEqual({

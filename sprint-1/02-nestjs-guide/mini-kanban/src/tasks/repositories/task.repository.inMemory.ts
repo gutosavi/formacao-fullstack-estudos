@@ -6,6 +6,11 @@ import { TaskRepository } from './task.repository';
 @Injectable()
 export class TaskRepositoryInMemory extends TaskRepository {
   private tasks: Task[] = [];
+  async findAllByUser(userId: string): Promise<Task[]> {
+    return this.tasks
+      .filter((t) => t.userId === userId)
+      .toSorted((a, b) => a.position - b.position);
+  }
 
   async findAll(): Promise<Task[]> {
     return [...this.tasks];
@@ -45,7 +50,9 @@ export class TaskRepositoryInMemory extends TaskRepository {
     return this.tasks.splice(index, 1)[0];
   }
 
-  async countByStatus(taskStatus: TaskStatus): Promise<number> {
-    return this.tasks.filter((t) => t.status === taskStatus).length;
+  async countByStatus(taskStatus: TaskStatus, userId: string): Promise<number> {
+    return this.tasks.filter(
+      (t) => t.status === taskStatus && t.userId === userId,
+    ).length;
   }
 }

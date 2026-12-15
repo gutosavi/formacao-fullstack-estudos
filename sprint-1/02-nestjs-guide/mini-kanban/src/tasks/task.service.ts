@@ -13,9 +13,11 @@ import { TaskRepository } from './repositories/task.repository';
 export class TaskService {
   constructor(private readonly tasksRepo: TaskRepository) {}
 
-  async getBoard(): Promise<Record<TaskStatus, Task[]>> {
-    const tasks = await this.tasksRepo.findAll();
+  async getBoard(userId: string): Promise<Record<TaskStatus, Task[]>> {
+    const tasks = await this.tasksRepo.findAllByUser(userId);
     const sorted = tasks.toSorted((a, b) => a.position - b.position);
+
+    console.log('tasks', tasks);
 
     return {
       TODO: sorted.filter((t) => t.status === 'TODO'),
@@ -24,12 +26,8 @@ export class TaskService {
     };
   }
 
-  async findAll(): Promise<Task[]> {
-    return await this.tasksRepo.findAll();
-  }
-
-  async findById(id: string): Promise<Task> {
-    const task = await this.tasksRepo.findById(id);
+  async findById(taskId: string, userId: string): Promise<Task> {
+    const task = await this.findOwnedTask(taskId, userId);
 
     if (!task) {
       throw new NotFoundException('Task not found');
@@ -38,26 +36,27 @@ export class TaskService {
     return task;
   }
 
-  async create(dto: CreateTaskDto): Promise<Task> {
-    const columnCount = await this.tasksRepo.countByStatus('TODO');
+  async create(dto: CreateTaskDto, userId: string): Promise<Task> {
+    const columnCount = await this.tasksRepo.countByStatus('TODO', userId);
     const title = dto.title.trim();
 
     const newTask = {
       title,
       description: dto.description || '',
       status: 'TODO' as const,
+      userId: userId,
       position: columnCount,
     };
 
     return this.tasksRepo.create(newTask);
   }
 
-  async move(id: string, dto: MoveTaskDto): Promise<Task | null> {
-    const task = await this.tasksRepo.findById(id);
-
-    if (!task) {
-      throw new NotFoundException('Task not found');
-    }
+  async move(
+    taskId: string,
+    dto: MoveTaskDto,
+    userId: string,
+  ): Promise<Task | null> {
+    const task = await this.findOwnedTask(taskId, userId);
 
     const fromStatus = task.status;
     const fromPosition = task.position;
@@ -67,14 +66,16 @@ export class TaskService {
       throw new BadRequestException('Task is already in the target status');
     }
 
-    const allTasks = await this.tasksRepo.findAll();
+    const allTasksByUser = await this.tasksRepo.findAllByUser(task.userId);
 
-    await this.closeGap(fromStatus, fromPosition);
+    await this.closeGap(fromStatus, fromPosition, task.userId);
 
-    const newPosition = allTasks.filter((t) => t.status === toStatus).length;
+    const newPosition = allTasksByUser.filter(
+      (t) => t.status === toStatus,
+    ).length;
     const targetPosition = Math.min(dto.position ?? newPosition, newPosition);
 
-    await this.openGap(toStatus, targetPosition);
+    await this.openGap(toStatus, targetPosition, task.userId);
 
     const moved: Task = {
       ...task,
@@ -86,40 +87,39 @@ export class TaskService {
     return this.tasksRepo.update(moved);
   }
 
-  async update(id: string, dto: UpdateTaskDto): Promise<Task | null> {
-    const task = await this.tasksRepo.findById(id);
-
-    if (!task) {
-      throw new NotFoundException('Task not found');
-    }
+  async update(
+    taskId: string,
+    dto: UpdateTaskDto,
+    userId: string,
+  ): Promise<Task | null> {
+    const task = await this.findOwnedTask(taskId, userId);
 
     const updatedTask = {
       ...task,
       ...dto,
       updatedAt: new Date(),
-      id,
     };
 
     return this.tasksRepo.update(updatedTask);
   }
 
-  async delete(id: string): Promise<Task | null> {
-    const task = await this.tasksRepo.findById(id);
-
-    if (!task) {
-      throw new NotFoundException('Task not found');
-    }
+  async delete(taskId: string, userId: string): Promise<Task | null> {
+    const task = await this.findOwnedTask(taskId, userId);
 
     const fromStatus = task.status;
     const fromPosition = task.position;
 
-    await this.closeGap(fromStatus, fromPosition);
+    await this.closeGap(fromStatus, fromPosition, task.userId);
 
     return await this.tasksRepo.delete(task.id);
   }
 
-  async closeGap(fromStatus: string, fromPosition: number): Promise<void> {
-    const allTasks = await this.tasksRepo.findAll();
+  private async closeGap(
+    fromStatus: TaskStatus,
+    fromPosition: number,
+    userId: string,
+  ): Promise<void> {
+    const allTasks = await this.tasksRepo.findAllByUser(userId);
 
     const behind = allTasks.filter(
       (t) => t.status === fromStatus && t.position > fromPosition,
@@ -133,8 +133,12 @@ export class TaskService {
     }
   }
 
-  async openGap(toStatus: string, toPosition: number): Promise<void> {
-    const allTasks = await this.tasksRepo.findAll();
+  private async openGap(
+    toStatus: TaskStatus,
+    toPosition: number,
+    userId: string,
+  ): Promise<void> {
+    const allTasks = await this.tasksRepo.findAllByUser(userId);
 
     const ahead = allTasks.filter(
       (t) => t.status === toStatus && t.position >= toPosition,
@@ -146,5 +150,15 @@ export class TaskService {
         position: t.position + 1,
       });
     }
+  }
+
+  private async findOwnedTask(taskId: string, userId: string): Promise<Task> {
+    const task = await this.tasksRepo.findById(taskId);
+
+    if (!task || task.userId !== userId) {
+      throw new NotFoundException('Task not found.');
+    }
+
+    return task;
   }
 }

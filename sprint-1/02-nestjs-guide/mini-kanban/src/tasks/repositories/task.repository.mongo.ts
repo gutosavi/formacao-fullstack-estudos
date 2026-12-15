@@ -17,6 +17,16 @@ export class TaskRepositoryMongo extends TaskRepository {
     super();
   }
 
+  async findAllByUser(userId: string): Promise<Task[]> {
+    const docs = await this.taskModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .sort({ position: 1 })
+      .lean();
+
+    console.log(docs);
+    return docs.map((doc) => this.toDomain(doc));
+  }
+
   async findAll(): Promise<Task[]> {
     const docs = await this.taskModel.find().lean();
     return docs.map((doc) => this.toDomain(doc));
@@ -57,8 +67,8 @@ export class TaskRepositoryMongo extends TaskRepository {
     return doc ? this.toDomain(doc) : null;
   }
 
-  async countByStatus(taskStatus: TaskStatus): Promise<number> {
-    return this.taskModel.countDocuments({ status: taskStatus });
+  async countByStatus(taskStatus: TaskStatus, userId: string): Promise<number> {
+    return this.taskModel.countDocuments({ status: taskStatus, userId });
   }
 
   private toDomain(doc: TaskMongoLean): Task {
@@ -68,6 +78,7 @@ export class TaskRepositoryMongo extends TaskRepository {
       description: doc.description,
       status: doc.status,
       position: doc.position,
+      userId: doc.userId.toString(),
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };
