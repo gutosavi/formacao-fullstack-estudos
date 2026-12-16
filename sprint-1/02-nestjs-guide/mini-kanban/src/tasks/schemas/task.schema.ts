@@ -31,4 +31,4 @@ export type TaskDocument = HydratedDocument<TaskMongo>;
 
 export const TaskSchema = SchemaFactory.createForClass(TaskMongo);
 
-TaskSchema.index({ user: 1, status: 1, position: 1 });
+TaskSchema.index({ userId: 1, status: 1, position: 1 });
