@@ -3,11 +3,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { Task, TaskStatus } from './entities/task.entity';
 import { TaskRepository } from './repositories/task.repository';
+import { TaskGroup } from './repositories/task.repository.mongo';
 import { TaskService } from './task.service';
 
 describe('TaskService', () => {
   let service: TaskService;
   const repoMock: jest.Mocked<TaskRepository> = {
+    findGroupedByStatus: jest.fn(),
     findAllByUser: jest.fn(),
     findAll: jest.fn(),
     findById: jest.fn(),
@@ -336,28 +338,43 @@ describe('TaskService', () => {
       { ...existingTask, id: 'test-id-5', status: 'DONE', position: 1 },
     ];
 
+    const mockingGroupedData: TaskGroup[] = [
+      {
+        status: 'TODO',
+        tasks: [tasks[0], tasks[3]],
+      },
+      {
+        status: 'DOING',
+        tasks: [tasks[4], tasks[1]],
+      },
+      {
+        status: 'DONE',
+        tasks: [tasks[5], tasks[2]],
+      },
+    ];
+
     it('should return a board with tasks grouped by status', async () => {
       // Arrange
-      repoMock.findAllByUser.mockResolvedValue(tasks);
-
       const expectedBoard: Record<TaskStatus, Task[]> = {
         TODO: [tasks[0], tasks[3]],
         DOING: [tasks[4], tasks[1]],
         DONE: [tasks[5], tasks[2]],
       };
 
+      repoMock.findGroupedByStatus.mockResolvedValue(mockingGroupedData);
+
       // Act
-      const result = await service.getBoard('test-user-id');
+      const board = await service.getBoard('test-user-id');
 
       // Assert
-      expect(result).toEqual(expectedBoard);
-      expect(repoMock.findAllByUser).toHaveBeenCalledTimes(1);
+      expect(board).toEqual(expectedBoard);
+      expect(repoMock.findGroupedByStatus).toHaveBeenCalledTimes(1);
     });
 
     it('should return an empty column if there are no tasks in that column', async () => {
       // Arrange
-      repoMock.findAllByUser.mockResolvedValue(
-        tasks.filter((t) => t.status !== 'DOING'),
+      repoMock.findGroupedByStatus.mockResolvedValue(
+        mockingGroupedData.filter((group) => group.status !== 'DOING'),
       );
 
       // Act
