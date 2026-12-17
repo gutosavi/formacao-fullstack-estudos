@@ -13,7 +13,7 @@ import { AuthGuard } from '../auth/guards/auth.guard';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { MoveTaskDto } from './dto/move-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
-import { Task } from './entities/task.entity';
+import { Task, TaskStatus } from './entities/task.entity';
 import { TaskService } from './task.service';
 
 @UseGuards(AuthGuard)
@@ -24,7 +24,7 @@ export class TaskController {
   @Get('/board')
   getBoard(
     @CurrentUser('sub') userId: string,
-  ): Promise<Record<string, Task[]>> {
+  ): Promise<Record<TaskStatus, Task[]>> {
     return this.taskService.getBoard(userId);
   }
 

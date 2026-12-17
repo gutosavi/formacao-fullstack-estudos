@@ -14,16 +14,32 @@ export class TaskService {
   constructor(private readonly tasksRepo: TaskRepository) {}
 
   async getBoard(userId: string): Promise<Record<TaskStatus, Task[]>> {
-    const tasks = await this.tasksRepo.findAllByUser(userId);
-    const sorted = tasks.toSorted((a, b) => a.position - b.position);
+    const groups = await this.tasksRepo.findGroupedByStatus(userId);
 
-    console.log('tasks', tasks);
+    const board: Record<TaskStatus, Task[]> = {
+      TODO: [],
+      DOING: [],
+      DONE: [],
+    };
+
+    for (const group of groups) {
+      board[group.status] = group.tasks;
+    }
+
+    return board;
+
+    /* E se usar o findAllByUser e filtrando por status:
+
+    const tasks = await this.tasksRepo.findAllByUser(userId);
+
+    const sorted = tasks.toSorted((a, b) => a.position - b.position);
 
     return {
       TODO: sorted.filter((t) => t.status === 'TODO'),
       DOING: sorted.filter((t) => t.status === 'DOING'),
       DONE: sorted.filter((t) => t.status === 'DONE'),
     };
+    */
   }
 
   async findById(taskId: string, userId: string): Promise<Task> {

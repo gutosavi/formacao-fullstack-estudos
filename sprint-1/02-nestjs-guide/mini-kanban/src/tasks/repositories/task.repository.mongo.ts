@@ -10,11 +10,35 @@ type TaskMongoLean = TaskMongo & {
   updatedAt: Date;
 };
 
+type TaskStatusGroup = { status: TaskStatus; tasks: TaskMongoLean[] };
+export type TaskGroup = { status: TaskStatus; tasks: Task[] };
+
 export class TaskRepositoryMongo extends TaskRepository {
   constructor(
     @InjectModel(TaskMongo.name) private readonly taskModel: Model<TaskMongo>,
   ) {
     super();
+  }
+
+  async findGroupedByStatus(userId: string): Promise<TaskGroup[]> {
+    const docs = await this.taskModel.aggregate<TaskStatusGroup>([
+      { $match: { userId: new Types.ObjectId(userId) } },
+      { $sort: { position: 1 } },
+      {
+        $group: {
+          _id: '$status',
+          tasks: { $push: '$$ROOT' },
+        },
+      },
+      { $project: { _id: 0, status: '$_id', tasks: 1 } },
+    ]);
+
+    const board = docs.map((doc) => ({
+      status: doc.status,
+      tasks: doc.tasks.map((task) => this.toDomain(task)),
+    }));
+
+    return board;
   }
 
   async findAllByUser(userId: string): Promise<Task[]> {
@@ -23,7 +47,6 @@ export class TaskRepositoryMongo extends TaskRepository {
       .sort({ position: 1 })
       .lean();
 
-    console.log(docs);
     return docs.map((doc) => this.toDomain(doc));
   }
 

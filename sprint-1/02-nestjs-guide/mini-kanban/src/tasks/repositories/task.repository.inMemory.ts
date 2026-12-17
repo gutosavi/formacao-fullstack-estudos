@@ -2,10 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Task, TaskStatus } from '../entities/task.entity';
 import { TaskRepository } from './task.repository';
+import { TaskGroup } from './task.repository.mongo';
 
 @Injectable()
 export class TaskRepositoryInMemory extends TaskRepository {
   private tasks: Task[] = [];
+
+  findGroupedByStatus(userId: string): Promise<TaskGroup[]> {
+    throw new Error('Method not implemented.');
+  }
+
   async findAllByUser(userId: string): Promise<Task[]> {
     return this.tasks
       .filter((t) => t.userId === userId)
