@@ -1,9 +1,20 @@
-import "./App.css";
+import Counter from "./components/Counter";
+import TaskList, { type Task } from "./components/TaskList";
+import Welcome from "./components/Welcome";
+import "./index.css";
 
 function App() {
+  const tasks: Task[] = [
+    { id: "1", title: "Tarefa 1" },
+    { id: "2", title: "Tarefa 2" },
+    { id: "3", title: "Tarefa 3" },
+  ];
+
   return (
     <>
-      <h1>Hello, World!</h1>
+      <Welcome name="Gustavo" />
+      <Counter />
+      <TaskList tasks={tasks} />
     </>
   );
 }
