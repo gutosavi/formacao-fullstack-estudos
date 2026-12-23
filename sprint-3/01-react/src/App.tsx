@@ -1,5 +1,7 @@
+import CalculoPesado from "./components/CalculoPesado";
 import Counter from "./components/Counter";
 import TaskList, { type Task } from "./components/TaskList";
+import UserInfo from "./components/UserInfo";
 import Welcome from "./components/Welcome";
 import "./index.css";
 
@@ -15,6 +17,8 @@ function App() {
       <Welcome name="Gustavo" />
       <Counter />
       <TaskList tasks={tasks} />
+      <UserInfo name="Gustavo" age={39} job="Dev" />
+      <CalculoPesado number={10} />
     </>
   );
 }
