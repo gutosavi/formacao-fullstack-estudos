@@ -17,3 +17,5 @@ export const PRIORITY_CONFIG: Record<
   MID: { label: "Média", color: "text-yellow-800" },
   HIGH: { label: "Alta", color: "text-red-800" },
 };
+
+export const STATUS_ORDER: TaskStatus[] = ["TODO", "IN_PROGRESS", "DONE"];
